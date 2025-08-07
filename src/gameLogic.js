@@ -1,5 +1,12 @@
 import eventBus from './eventBus.js';
 
+function randomNormal(mean = 0, stdDev = 1) {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return mean + stdDev * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
 const KNIGHT_MAX = 12;
 
 const gameState = {
@@ -9,6 +16,7 @@ const gameState = {
   level: 1,
   lordName: '我的领地',
   knights: [],
+  multiplayer: false, // false = 单机模式, true = 联机模式 (stub)
   manors: [
     { id: 1, name: '橡树庄园', goldRate: 1, foodRate: 1, lastCollected: Date.now() },
     { id: 2, name: '麦田庄园', goldRate: 0, foodRate: 2, lastCollected: Date.now() },
@@ -26,6 +34,7 @@ const gameState = {
   tournament: {
     active: false,
     participants: [],
+    npcKnights: [],
     round: 0,
     history: [],
     prizePool: {
@@ -217,13 +226,41 @@ function unequipKnight(knightId, equipmentType) {
 
 // 比武大会管理函数
 function startTournament() {
+  // Reset temporary NPC knights for this tournament
+  gameState.tournament.npcKnights = [];
   if (gameState.tournament.active) return false;
   
   const eligibleKnights = gameState.knights.filter(k => k.status === '闲置');
   if (eligibleKnights.length < 2) return false;
 
   gameState.tournament.active = true;
-  gameState.tournament.participants = eligibleKnights.map(k => k.id);
+  // Setup participants: in single-player, include random NPCs; in multiplayer, stub
+  if (!gameState.multiplayer) {
+    const userIds = eligibleKnights.map(k => k.id);
+    const meanNpc = userIds.length * 1.5;
+    const stdDevNpc = meanNpc * 0.2;
+    const npcCount = Math.max(0, Math.round(randomNormal(meanNpc, stdDevNpc)));
+    const npcIds = [];
+    for (let i = 1; i <= npcCount; i++) {
+      const npcId = -Date.now() - i; // negative ID for NPC
+      const npc = {
+        id: npcId,
+        name: `NPC #${i}`,
+        level: 1,
+        status: '闲置',
+        assignedQuest: null,
+        icon: '👤',
+        isNPC: true,
+        // TODO: implement NPC stats distribution
+      };
+      gameState.tournament.npcKnights.push(npc);
+      npcIds.push(npcId);
+    }
+    gameState.tournament.participants = [...userIds, ...npcIds];
+  } else {
+    // TODO: implement multiplayer mode participants
+    gameState.tournament.participants = eligibleKnights.map(k => k.id);
+  }
   gameState.tournament.round = 1;
   gameState.tournament.history = [];
 
@@ -233,13 +270,17 @@ function startTournament() {
 }
 
 function calculateKnightPower(knightId) {
-  const knight = gameState.knights.find(k => k.id === knightId);
+  let knight = gameState.knights.find(k => k.id === knightId);
+  let isNpc = false;
+  if (!knight) {
+    knight = gameState.tournament.npcKnights.find(k => k.id === knightId);
+    isNpc = true;
+  }
   if (!knight) return 0;
-
   let power = knight.level * 10; // 基础战力
   
   // 装备加成
-  if (knight.equipment) {
+  if (!isNpc && knight.equipment) {
     Object.values(knight.equipment).forEach(equipment => {
       if (equipment.attack) power += equipment.attack;
       if (equipment.defense) power += equipment.defense * 0.8;
@@ -247,7 +288,7 @@ function calculateKnightPower(knightId) {
       if (equipment.luck) power += equipment.luck * 5;
     });
   }
-
+  
   return Math.floor(power);
 }
 
@@ -328,6 +369,9 @@ function endTournament() {
       history: gameState.tournament.history
     });
   }
+
+  // Cleanup temporary NPC knights after tournament end
+  gameState.tournament.npcKnights = [];
 
   gameState.tournament.active = false;
   gameState.tournament.participants = [];

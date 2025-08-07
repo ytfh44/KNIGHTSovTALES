@@ -1,6 +1,15 @@
 import eventBus from './eventBus.js';
 import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, generateEquipment, addEquipmentToInventory, equipKnight, unequipKnight, startTournament, calculateKnightPower, simulateTournamentRound, endTournament } from './gameLogic.js';
 
+// Add helper to find player knights or tournament NPC by ID
+function findKnightById(id) {
+  let k = gameState.knights.find(k => k.id === id);
+  if (!k && gameState.tournament.npcKnights) {
+    k = gameState.tournament.npcKnights.find(n => n.id === id);
+  }
+  return k;
+}
+
 // 显示/隐藏消息弹窗
 function showMessageBox(title, content) {
   const box = document.getElementById('message-box');
@@ -197,8 +206,8 @@ function renderTournamentPage() {
       roundDiv.className = 'tournament-round';
       roundDiv.innerHTML = `<h4>第 ${round.round} 轮</h4>`;
       round.matches.forEach(match => {
-        const winnerKnight = gameState.knights.find(k => k.id === match.winner);
-        const loserKnight = gameState.knights.find(k => k.id === match.loser);
+        const winnerKnight = findKnightById(match.winner);
+        const loserKnight = findKnightById(match.loser);
         roundDiv.innerHTML += `<p>${winnerKnight ? winnerKnight.name : '未知骑士'} 击败了 ${loserKnight ? loserKnight.name : '未知骑士'}</p>`;
       });
       historyDiv.appendChild(roundDiv);
@@ -355,12 +364,12 @@ eventBus.on('tournamentStarted', ({ participants }) => {
 eventBus.on('tournamentRoundComplete', ({ round, matches, winners }) => {
   let message = `第 ${round} 轮比赛结束！<br>`;
   matches.forEach(match => {
-    const k1 = gameState.knights.find(k => k.id === match.knight1).name;
-    const k2 = gameState.knights.find(k => k.id === match.knight2).name;
-    const winner = gameState.knights.find(k => k.id === match.winner).name;
-    message += `${k1} VS ${k2}，胜者：${winner}<br>`;
+    const k1 = findKnightById(match.knight1).name;
+    const k2 = findKnightById(match.knight2).name;
+    const wName = findKnightById(match.winner).name;
+    message += `${k1} VS ${k2}，胜者：${wName}<br>`;
   });
-  message += `本轮晋级者：${winners.map(id => gameState.knights.find(k => k.id === id).name).join(', ')}`;
+  message += `本轮晋级者：${winners.map(id => findKnightById(id).name).join(', ')}`;
   showMessageBox('比武大会', message);
   renderTournamentPage();
 });
