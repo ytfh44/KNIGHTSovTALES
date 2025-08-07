@@ -12,9 +12,9 @@
         <div class="title-bar">
             <span>中世纪领主 - 领地管理</span>
             <div class="title-bar-controls">
-                <div class="title-button">_</div>
-                <div class="title-button">□</div>
-                <div class="title-button">×</div>
+                <div class="title-button" aria-label="Minimize">_</div>
+                <div class="title-button" aria-label="Maximize">□</div>
+                <div class="title-button" aria-label="Close">×</div>
             </div>
         </div>
         
@@ -69,14 +69,14 @@
             <!-- 骑士页面 -->
             <div class="page" id="knights-page">
                 <div class="section-title"><span class="icon">⚔️</span>我的骑士团</div>
-                <div class="knights-list-container">
+                <div class="knights-list-container win95-scroll" data-page="knights-page">
                     <div class="knights-grid" id="knights-grid">
                         <!-- Knights will be rendered here dynamically -->
                     </div>
                 </div>
                 
                 <div class="section-title" style="margin-top: 20px;"><span class="icon">🛡️</span>装备库</div>
-                <div class="equipment-inventory-container">
+                <div class="equipment-inventory-container win95-scroll">
                     <div class="equipment-inventory" id="equipment-inventory">
                         <!-- Equipment will be rendered here dynamically -->
                     </div>
