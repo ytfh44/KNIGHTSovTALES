@@ -1,15 +1,53 @@
 import eventBus from './eventBus.js';
-import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest } from './gameLogic.js';
+import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, generateEquipment, addEquipmentToInventory, equipKnight, unequipKnight, startTournament, calculateKnightPower, simulateTournamentRound, endTournament } from './gameLogic.js';
 
 // 显示/隐藏消息弹窗
 function showMessageBox(title, content) {
+  const box = document.getElementById('message-box');
   document.getElementById('message-box-title').textContent = title;
   document.getElementById('message-box-content').innerHTML = content;
-  document.getElementById('message-box').style.display = 'block';
+  const footer = document.getElementById('message-box-footer');
+  footer.innerHTML = '';
+  const okBtn = document.createElement('button');
+  okBtn.className = 'win95-button';
+  okBtn.textContent = '确定';
+  okBtn.addEventListener('click', hideMessageBox);
+  footer.appendChild(okBtn);
+  footer.style.display = '';
+  box.style.display = 'block';
 }
 
 function hideMessageBox() {
-  document.getElementById('message-box').style.display = 'none';
+  const box = document.getElementById('message-box');
+  box.style.display = 'none';
+}
+
+// 通用确认框，支持自定义确定/取消回调
+function showConfirmBox(title, contentHtml, onConfirm, onCancel, confirmText = '确定', cancelText = '取消') {
+  const box = document.getElementById('message-box');
+  document.getElementById('message-box-title').textContent = title;
+  document.getElementById('message-box-content').innerHTML = contentHtml;
+  const footer = document.getElementById('message-box-footer');
+  footer.innerHTML = '';
+  // 取消按钮
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'win95-button';
+  cancelBtn.textContent = cancelText;
+  cancelBtn.addEventListener('click', () => {
+    hideMessageBox();
+    if (onCancel) onCancel();
+  });
+  // 确定按钮
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className = 'win95-button';
+  confirmBtn.textContent = confirmText;
+  confirmBtn.addEventListener('click', () => {
+    hideMessageBox();
+    if (onConfirm) onConfirm();
+  });
+  footer.appendChild(cancelBtn);
+  footer.appendChild(confirmBtn);
+  box.style.display = 'block';
 }
 
 // 更新资源显示
@@ -48,6 +86,10 @@ function renderKnightsPage() {
       <div class="knight-status">${k.status}</div>
       <div class="knight-icon">${k.icon}</div>
       <div class="knight-name">${k.name}</div>
+      <div class="knight-power">战力: ${calculateKnightPower(k.id)}</div>
+      <div class="knight-equipment">
+        ${k.equipment ? Object.values(k.equipment).map(eq => `<span class="equipment-tag" data-knight-id="${k.id}" data-equipment-type="${eq.type}">${eq.name} (${eq.type})</span>`).join('') : ''}
+      </div>
     `;
     container.appendChild(card);
   });
@@ -60,6 +102,107 @@ function renderKnightsPage() {
       <div class="knight-name" style="opacity:0.2;">空位</div>
     `;
     container.appendChild(empty);
+  }
+  container.querySelectorAll('.equipment-tag').forEach(tag => {
+    tag.addEventListener('click', (e) => {
+      const knightId = +e.target.dataset.knightId;
+      const equipmentType = e.target.dataset.equipmentType;
+      unequipKnight(knightId, equipmentType);
+    });
+  });
+}
+
+// 渲染装备库存
+function renderEquipmentInventory() {
+  const container = document.getElementById('equipment-inventory');
+  container.innerHTML = '';
+  if (gameState.equipment.inventory.length === 0) {
+    container.innerHTML = '<p>装备库空空如也。</p>';
+    return;
+  }
+  gameState.equipment.inventory.forEach(eq => {
+    const item = document.createElement('div');
+    item.className = `equipment-item ${eq.equipped ? 'equipped' : ''}`;
+    item.innerHTML = `
+      <h4>${eq.name} (${eq.type})</h4>
+      <p>等级: ${eq.tier}</p>
+      ${eq.attack ? `<p>攻击: ${eq.attack}</p>` : ''}
+      ${eq.defense ? `<p>防御: ${eq.defense}</p>` : ''}
+      ${eq.speed ? `<p>速度: ${eq.speed}</p>` : ''}
+      ${eq.luck ? `<p>幸运: ${eq.luck}</p>` : ''}
+      ${eq.equipped ? `<p>已装备给: 骑士 #${eq.equippedTo}</p>` : ''}
+    `;
+    if (!eq.equipped) {
+      const equipButton = document.createElement('button');
+      equipButton.className = 'win95-button';
+      equipButton.textContent = '装备';
+      equipButton.addEventListener('click', () => {
+        const knightOptions = gameState.knights.map(k =>
+          `<option value="${k.id}">${k.name} (${k.status})</option>`
+        ).join('');
+        const contentHtml = `
+          <p>选择要装备的骑士：</p>
+          <select id="equip-knight-select">
+            ${knightOptions}
+          </select>
+        `;
+        showConfirmBox('装备骑士', contentHtml,
+          () => {
+            const selectedId = +document.getElementById('equip-knight-select').value;
+            if (equipKnight(selectedId, eq.id)) {
+              showMessageBox('装备成功', `已将 ${eq.name} 装备给 骑士 #${selectedId}。`);
+            } else {
+              showMessageBox('装备失败', '无法装备此物品，请确保骑士存在且未装备同类型物品。');
+            }
+          },
+          () => {
+            // 取消，无操作
+          }
+        );
+      });
+      item.appendChild(equipButton);
+    }
+    container.appendChild(item);
+  });
+}
+
+// 渲染比武大会页面
+function renderTournamentPage() {
+  const statusDiv = document.getElementById('tournament-status');
+  const startButton = document.getElementById('start-tournament-button');
+  const simulateButton = document.getElementById('simulate-round-button');
+  const historyDiv = document.getElementById('tournament-history');
+
+  if (gameState.tournament.active) {
+    statusDiv.innerHTML = `
+      <p>比武大会正在进行中！</p>
+      <p>当前轮次: ${gameState.tournament.round}</p>
+      <p>剩余参赛者: ${gameState.tournament.participants.length} 人</p>
+    `;
+    startButton.style.display = 'none';
+    simulateButton.style.display = 'inline-block';
+  } else {
+    statusDiv.innerHTML = `
+      <p>比武大会未开始。</p>
+      <p>需要至少 2 名闲置骑士才能开始。</p>
+    `;
+    startButton.style.display = 'inline-block';
+    simulateButton.style.display = 'none';
+  }
+
+  historyDiv.innerHTML = '';
+  if (gameState.tournament.history.length > 0) {
+    gameState.tournament.history.forEach(round => {
+      const roundDiv = document.createElement('div');
+      roundDiv.className = 'tournament-round';
+      roundDiv.innerHTML = `<h4>第 ${round.round} 轮</h4>`;
+      round.matches.forEach(match => {
+        const winnerKnight = gameState.knights.find(k => k.id === match.winner);
+        const loserKnight = gameState.knights.find(k => k.id === match.loser);
+        roundDiv.innerHTML += `<p>${winnerKnight ? winnerKnight.name : '未知骑士'} 击败了 ${loserKnight ? loserKnight.name : '未知骑士'}</p>`;
+      });
+      historyDiv.appendChild(roundDiv);
+    });
   }
 }
 
@@ -99,8 +242,12 @@ function switchPage(pageId) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
   if (pageId === 'domain-page') renderManorsPage();
-  if (pageId === 'knights-page') renderKnightsPage();
+  if (pageId === 'knights-page') {
+    renderKnightsPage();
+    renderEquipmentInventory();
+  }
   if (pageId === 'quests-page') renderQuestsPage();
+  if (pageId === 'events-page') renderTournamentPage();
 }
 
 // 初始化 UI
@@ -110,9 +257,13 @@ function initialize() {
   renderManorsPage();
   renderKnightsPage();
   renderQuestsPage();
+  renderEquipmentInventory();
+  renderTournamentPage();
   
   // 绑定按钮
   document.getElementById('recruit-knight-button').addEventListener('click', recruitKnight);
+  document.getElementById('start-tournament-button').addEventListener('click', startTournament);
+  document.getElementById('simulate-round-button').addEventListener('click', simulateTournamentRound);
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', function() {
       document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
@@ -133,7 +284,14 @@ function initialize() {
 }
 
 // 订阅游戏事件
-eventBus.on('stateChanged', updateResourcesDisplay);
+eventBus.on('stateChanged', () => {
+  updateResourcesDisplay();
+  renderManorsPage();
+  renderKnightsPage();
+  renderQuestsPage();
+  renderEquipmentInventory();
+  renderTournamentPage();
+});
 eventBus.on('resourcesCollected', ({ manorId, goldEarned, foodEarned }) => {
   const name = gameState.manors.find(m => m.id === manorId).name;
   showMessageBox('资源已收取', `从${name}收获了 ${goldEarned} 黄金和 ${foodEarned} 食物！`);
@@ -167,6 +325,50 @@ eventBus.on('questDispatchFailed', ({ reason }) => {
   } else if (reason === 'invalidQuest') {
     showMessageBox('派遣失败', '无法派遣该任务。');
   }
+});
+
+eventBus.on('equipmentAdded', (equipment) => {
+  showMessageBox('获得装备', `你获得了新的装备：${equipment.name} (${equipment.type})！`);
+  renderEquipmentInventory();
+});
+
+eventBus.on('knightEquipped', ({ knightId, equipmentId }) => {
+  const knight = gameState.knights.find(k => k.id === knightId);
+  const equipment = gameState.equipment.inventory.find(e => e.id === equipmentId);
+  showMessageBox('装备成功', `${knight.name} 装备了 ${equipment.name}！`);
+  renderKnightsPage();
+  renderEquipmentInventory();
+});
+
+eventBus.on('knightUnequipped', ({ knightId, equipmentType }) => {
+  const knight = gameState.knights.find(k => k.id === knightId);
+  showMessageBox('卸下装备', `${knight.name} 卸下了 ${equipmentType}。`);
+  renderKnightsPage();
+  renderEquipmentInventory();
+});
+
+eventBus.on('tournamentStarted', ({ participants }) => {
+  showMessageBox('比武大会开始！', `共有 ${participants.length} 位骑士参加比武大会。`);
+  renderTournamentPage();
+});
+
+eventBus.on('tournamentRoundComplete', ({ round, matches, winners }) => {
+  let message = `第 ${round} 轮比赛结束！<br>`;
+  matches.forEach(match => {
+    const k1 = gameState.knights.find(k => k.id === match.knight1).name;
+    const k2 = gameState.knights.find(k => k.id === match.knight2).name;
+    const winner = gameState.knights.find(k => k.id === match.winner).name;
+    message += `${k1} VS ${k2}，胜者：${winner}<br>`;
+  });
+  message += `本轮晋级者：${winners.map(id => gameState.knights.find(k => k.id === id).name).join(', ')}`;
+  showMessageBox('比武大会', message);
+  renderTournamentPage();
+});
+
+eventBus.on('tournamentEnded', ({ winner, prize }) => {
+  showMessageBox('比武大会结束！', `恭喜 ${winner.name} 赢得比武大会！他获得了 ${prize.gold} 黄金， ${prize.influence} 影响力，并提升了等级！`);
+  renderTournamentPage();
+  renderKnightsPage();
 });
 
 export { initialize, switchPage };

@@ -18,6 +18,21 @@ const gameState = {
     { id: 1, name: '清剿野猪', description: '森林里有野猪为患，威胁着农民的安全。', rewardGold: 50, rewardFood: 20, time: 10000, knightId: null },
     { id: 2, name: '护送商队', description: '护送一位贵族商队前往邻近城市，需要一位强壮的骑士。', rewardGold: 100, rewardFood: 50, time: 20000, knightId: null },
   ],
+
+  // 添加装备和比武大会状态
+  equipment: {
+    inventory: []
+  },
+  tournament: {
+    active: false,
+    participants: [],
+    round: 0,
+    history: [],
+    prizePool: {
+      gold: 500,
+      influence: 10
+    }
+  },
 };
 
 function collectManorResources(manorId) {
@@ -108,4 +123,230 @@ function completeQuest(questId) {
   eventBus.emit('stateChanged', gameState);
 }
 
-export { gameState, collectManorResources, recruitKnight, sendKnightOnQuest };
+// 装备生成函数
+function generateEquipment(type, tier = 1) {
+  const equipmentTemplates = {
+    weapon: [
+      { name: '铁剑', attack: 5, tier: 1 },
+      { name: '钢剑', attack: 8, tier: 2 },
+      { name: '骑士长剑', attack: 12, tier: 3 },
+      { name: '符文之剑', attack: 18, tier: 4 }
+    ],
+    armor: [
+      { name: '皮甲', defense: 3, tier: 1 },
+      { name: '锁子甲', defense: 6, tier: 2 },
+      { name: '板甲', defense: 10, tier: 3 },
+      { name: '魔法护甲', defense: 15, tier: 4 }
+    ],
+    horse: [
+      { name: '农场马', speed: 2, tier: 1 },
+      { name: '战马', speed: 4, tier: 2 },
+      { name: '纯种马', speed: 6, tier: 3 },
+      { name: '飞马', speed: 10, tier: 4 }
+    ],
+    accessory: [
+      { name: '铜戒指', luck: 1, tier: 1 },
+      { name: '银戒指', luck: 2, tier: 2 },
+      { name: '金项链', luck: 3, tier: 3 },
+      { name: '王冠', luck: 5, tier: 4 }
+    ]
+  };
+
+  const templates = equipmentTemplates[type];
+  const template = templates[Math.min(tier - 1, templates.length - 1)];
+  
+  return {
+    id: Date.now() + Math.random(),
+    type,
+    ...template,
+    equipped: false,
+    equippedTo: null
+  };
+}
+
+// 装备管理函数
+function addEquipmentToInventory(type, tier = 1) {
+  const newEquipment = generateEquipment(type, tier);
+  gameState.equipment.inventory.push(newEquipment);
+  eventBus.emit('equipmentAdded', newEquipment);
+  eventBus.emit('stateChanged', gameState);
+  return newEquipment;
+}
+
+function equipKnight(knightId, equipmentId) {
+  const knight = gameState.knights.find(k => k.id === knightId);
+  const equipment = gameState.equipment.inventory.find(e => e.id === equipmentId);
+  
+  if (!knight || !equipment || equipment.equipped) return false;
+
+  // 移除同类型已装备
+  const existingEquipped = gameState.equipment.inventory.find(e => 
+    e.type === equipment.type && e.equippedTo === knightId
+  );
+  if (existingEquipped) {
+    existingEquipped.equipped = false;
+    existingEquipped.equippedTo = null;
+  }
+
+  equipment.equipped = true;
+  equipment.equippedTo = knightId;
+  
+  // 更新骑士属性
+  if (!knight.equipment) knight.equipment = {};
+  knight.equipment[equipment.type] = equipment;
+  
+  eventBus.emit('knightEquipped', { knightId, equipmentId });
+  eventBus.emit('stateChanged', gameState);
+  return true;
+}
+
+function unequipKnight(knightId, equipmentType) {
+  const knight = gameState.knights.find(k => k.id === knightId);
+  if (!knight || !knight.equipment || !knight.equipment[equipmentType]) return false;
+
+  const equipment = knight.equipment[equipmentType];
+  equipment.equipped = false;
+  equipment.equippedTo = null;
+  
+  delete knight.equipment[equipmentType];
+  
+  eventBus.emit('knightUnequipped', { knightId, equipmentType });
+  eventBus.emit('stateChanged', gameState);
+  return true;
+}
+
+// 比武大会管理函数
+function startTournament() {
+  if (gameState.tournament.active) return false;
+  
+  const eligibleKnights = gameState.knights.filter(k => k.status === '闲置');
+  if (eligibleKnights.length < 2) return false;
+
+  gameState.tournament.active = true;
+  gameState.tournament.participants = eligibleKnights.map(k => k.id);
+  gameState.tournament.round = 1;
+  gameState.tournament.history = [];
+
+  eventBus.emit('tournamentStarted', { participants: gameState.tournament.participants });
+  eventBus.emit('stateChanged', gameState);
+  return true;
+}
+
+function calculateKnightPower(knightId) {
+  const knight = gameState.knights.find(k => k.id === knightId);
+  if (!knight) return 0;
+
+  let power = knight.level * 10; // 基础战力
+  
+  // 装备加成
+  if (knight.equipment) {
+    Object.values(knight.equipment).forEach(equipment => {
+      if (equipment.attack) power += equipment.attack;
+      if (equipment.defense) power += equipment.defense * 0.8;
+      if (equipment.speed) power += equipment.speed * 0.5;
+      if (equipment.luck) power += equipment.luck * 5;
+    });
+  }
+
+  return Math.floor(power);
+}
+
+function simulateTournamentRound() {
+  if (!gameState.tournament.active) return;
+
+  const participants = gameState.tournament.participants;
+  if (participants.length <= 1) {
+    endTournament();
+    return;
+  }
+
+  const matches = [];
+  const winners = [];
+  
+  // 配对比赛
+  for (let i = 0; i < participants.length; i += 2) {
+    if (i + 1 < participants.length) {
+      const knight1 = participants[i];
+      const knight2 = participants[i + 1];
+      
+      const power1 = calculateKnightPower(knight1);
+      const power2 = calculateKnightPower(knight2);
+      
+      const totalPower = power1 + power2;
+      const winChance1 = power1 / totalPower;
+      
+      const winner = Math.random() < winChance1 ? knight1 : knight2;
+      const loser = winner === knight1 ? knight2 : knight1;
+      
+      matches.push({
+        knight1, knight2, winner, loser,
+        power1, power2
+      });
+      
+      winners.push(winner);
+    } else {
+      // 轮空晋级
+      winners.push(participants[i]);
+    }
+  }
+
+  gameState.tournament.participants = winners;
+  gameState.tournament.history.push({
+    round: gameState.tournament.round,
+    matches
+  });
+  
+  gameState.tournament.round++;
+  
+  eventBus.emit('tournamentRoundComplete', { 
+    round: gameState.tournament.round - 1, 
+    matches, 
+    winners 
+  });
+  
+  if (winners.length <= 1) {
+    endTournament();
+  } else {
+    eventBus.emit('stateChanged', gameState);
+  }
+}
+
+function endTournament() {
+  if (!gameState.tournament.active) return;
+
+  const winner = gameState.tournament.participants[0];
+  const winnerKnight = gameState.knights.find(k => k.id === winner);
+  
+  if (winnerKnight) {
+    gameState.gold += gameState.tournament.prizePool.gold;
+    gameState.influence += gameState.tournament.prizePool.influence;
+    winnerKnight.level += 1;
+    
+    eventBus.emit('tournamentEnded', {
+      winner: winnerKnight,
+      prize: gameState.tournament.prizePool,
+      history: gameState.tournament.history
+    });
+  }
+
+  gameState.tournament.active = false;
+  gameState.tournament.participants = [];
+  gameState.tournament.round = 0;
+  
+  eventBus.emit('stateChanged', gameState);
+}
+
+export { 
+  gameState, 
+  collectManorResources, 
+  recruitKnight, 
+  sendKnightOnQuest,
+  generateEquipment,
+  addEquipmentToInventory,
+  equipKnight,
+  unequipKnight,
+  startTournament,
+  calculateKnightPower,
+  simulateTournamentRound,
+  endTournament
+};

@@ -69,8 +69,17 @@
             <!-- 骑士页面 -->
             <div class="page" id="knights-page">
                 <div class="section-title"><span class="icon">⚔️</span>我的骑士团</div>
-                <div class="knights-grid" id="knights-grid">
-                    <!-- Knights will be rendered here dynamically -->
+                <div class="knights-list-container">
+                    <div class="knights-grid" id="knights-grid">
+                        <!-- Knights will be rendered here dynamically -->
+                    </div>
+                </div>
+                
+                <div class="section-title" style="margin-top: 20px;"><span class="icon">🛡️</span>装备库</div>
+                <div class="equipment-inventory-container">
+                    <div class="equipment-inventory" id="equipment-inventory">
+                        <!-- Equipment will be rendered here dynamically -->
+                    </div>
                 </div>
             </div>
             
@@ -78,6 +87,18 @@
             <div class="page" id="events-page">
                 <div class="section-title"><span class="icon">👑</span>年度庆典与盛会</div>
                 <p style="font-size: 12px;">这里将举办比武大会，胜利者将获得丰厚的奖励！</p>
+                <div class="tournament-section">
+                    <div class="tournament-status" id="tournament-status">
+                        <!-- Tournament status will be rendered here dynamically -->
+                    </div>
+                    <div class="tournament-controls">
+                        <button class="win95-button" id="start-tournament-button">开始比武大会</button>
+                        <button class="win95-button" id="simulate-round-button" style="display:none;">模拟下一轮</button>
+                    </div>
+                    <div class="tournament-history" id="tournament-history">
+                        <!-- Tournament history will be rendered here dynamically -->
+                    </div>
+                </div>
             </div>
             
             <!-- 我的页面 -->
@@ -113,9 +134,7 @@
             <div id="message-box" class="window">
                 <div id="message-box-title">消息</div>
                 <div id="message-box-content"></div>
-                <div id="message-box-footer">
-                    <button class="win95-button" onclick="hideMessageBox()">确定</button>
-                </div>
+                <div id="message-box-footer"></div>
             </div>
         </div>
         
