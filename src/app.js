@@ -1,45 +1,8 @@
 import { initialize } from './render.js';
 import { world, resourceSystem, recruitmentSystem, questSystem, equipmentSystem, tournamentSystem } from './ecs/instance.js';
+import { tick } from './tick.js';
 
-// Simple tick manager: default 5 ticks per second
-class TickManager {
-  constructor({ tps = 5 } = {}) {
-    this.tps = tps;
-    this.intervalMs = Math.max(1, Math.floor(1000 / tps));
-    this._timer = null;
-    this._last = null;
-    this._running = false;
-  }
-
-  start(loopCallback) {
-    if (this._running) return;
-    this._running = true;
-    this._last = performance.now();
-    this._loopCallback = loopCallback;
-    this._timer = setInterval(() => {
-      const now = performance.now();
-      const delta = now - this._last;
-      this._last = now;
-      this._loopCallback(delta);
-    }, this.intervalMs);
-  }
-
-  stop() {
-    if (this._timer) clearInterval(this._timer);
-    this._timer = null;
-    this._running = false;
-    this._last = null;
-  }
-
-  setTPS(tps) {
-    this.tps = tps;
-    const wasRunning = this._running;
-    const callback = this._loopCallback;
-    if (wasRunning) this.stop();
-    this.intervalMs = Math.max(1, Math.floor(1000 / tps));
-    if (wasRunning) this.start(callback);
-  }
-}
+// Tick manager moved to src/tick.js
 
 // ECS world and systems are provided by instance.js (single source of truth)
 // Initialize application
@@ -66,9 +29,8 @@ window.addEventListener('DOMContentLoaded', () => {
   // Test: Start and simulate tournament rounds removed to enable UI-triggered start
 });
 
-// Start ECS update loop at 5 TPS and emit lightweight UI updates
-const tickManager = new TickManager({ tps: 5 });
-tickManager.start((delta) => {
+// Start ECS update loop via centralized tick
+tick.start((delta) => {
   world.runSystems(delta);
 });
 

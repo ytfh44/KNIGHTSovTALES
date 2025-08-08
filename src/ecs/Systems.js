@@ -1,5 +1,6 @@
 // src/ecs/Systems.js
 import { System } from './ECS.js';
+import { tick } from '../tick.js';
 import {
   GameStateComponent,
   ManorComponent,
@@ -39,7 +40,7 @@ class ResourceSystem extends System {
 
     let changed = false;
 
-    const now = Date.now();
+    const now = tick.nowMs;
     for (const manorEntity of manorEntities) {
       const manorComp = this.world.getComponent(manorEntity, ManorComponent);
       if (!manorComp) continue;
@@ -81,7 +82,7 @@ class ResourceSystem extends System {
     const manorComp = this.world.getComponent(manorEntity, ManorComponent);
     if (!manorComp) return { goldEarned: 0, foodEarned: 0 };
 
-    const now = Date.now();
+    const now = tick.nowMs;
     const elapsed = now - manorComp.lastCollected;
     const goldEarned = Math.floor((elapsed / 1000) * manorComp.goldRate);
     const foodEarned = Math.floor((elapsed / 1000) * manorComp.foodRate);
@@ -112,14 +113,14 @@ class ResourceSystem extends System {
     gsComp.gold -= cost.gold;
     gsComp.food -= cost.food;
     
-    const manorId = this.world.query(ManorComponent).length + 1;
+      const manorId = this.world.query(ManorComponent).length + 1;
     const data = {
       id: manorId,
       name: `${type}庄园 #${manorId}`,
       type,
       goldRate: type === 'mine' ? 2 : type === 'farm' ? 0 : 1,
       foodRate: type === 'farm' ? 2 : type === 'mine' ? 0 : 1,
-      lastCollected: Date.now(),
+      lastCollected: tick.nowMs,
       level: 1
     };
     
@@ -215,7 +216,8 @@ class QuestSystem extends System {
     knightComp.assignedQuest = questComp.id;
     questComp.assignedKnight = knightEntity;
     eventBus.emit('questStarted', { questId: questComp.id, knightId: knightEntity });
-    setTimeout(() => this.complete(questEntity), questComp.time);
+    // schedule completion via centralized tick
+    tick.schedule(() => this.complete(questEntity), questComp.time);
     return true;
   }
 
@@ -276,7 +278,7 @@ class EquipmentSystem extends System {
     };
     const template = templates[type][Math.min(tier - 1, templates[type].length - 1)];
     return {
-      id: Date.now() + Math.random(),
+      id: tick.nowMs + Math.random(),
       type,
       ...template,
       equipped: false,

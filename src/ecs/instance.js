@@ -6,6 +6,7 @@ import { World } from './ECS.js';
 import { ResourceSystem, RecruitmentSystem, QuestSystem, EquipmentSystem, TournamentSystem } from './Systems.js';
 import { createGameStateEntity, createManorEntity, createQuestEntity, createTournamentEntity } from './Entities.js';
 import { GameStateComponent } from './Components.js';
+import { tick } from '../tick.js';
 
 // Create world and systems
 const world = new World();
@@ -27,9 +28,9 @@ const gsEntity = createGameStateEntity(world);
 
 // Initialize manors
 [
-  { id: 1, name: '橡树庄园', goldRate: 1, foodRate: 1, lastCollected: Date.now() },
-  { id: 2, name: '麦田庄园', goldRate: 0, foodRate: 2, lastCollected: Date.now() },
-  { id: 3, name: '矿山庄园', goldRate: 2, foodRate: 0, lastCollected: Date.now() }
+  { id: 1, name: '橡树庄园', goldRate: 1, foodRate: 1, lastCollected: tick.nowMs },
+  { id: 2, name: '麦田庄园', goldRate: 0, foodRate: 2, lastCollected: tick.nowMs },
+  { id: 3, name: '矿山庄园', goldRate: 2, foodRate: 0, lastCollected: tick.nowMs }
 ].forEach(data => createManorEntity(world, data));
 
 // Initialize quests

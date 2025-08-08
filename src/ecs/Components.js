@@ -13,6 +13,8 @@ class GameStateComponent {
   }
 }
 
+import { tick } from '../tick.js';
+
 class ManorComponent {
   static constructionCost(type) {
     const costs = {
@@ -34,7 +36,7 @@ class ManorComponent {
     return costs[currentType] || costs.basic;
   }
 
-  constructor({ id, name, type = 'basic', goldRate = 1, foodRate = 1, lastCollected = Date.now(), level = 1 } = {}) {
+  constructor({ id, name, type = 'basic', goldRate = 1, foodRate = 1, lastCollected = tick.nowMs, level = 1 } = {}) {
     this.id = id;
     this.name = name;
     this.type = type;
