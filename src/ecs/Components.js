@@ -48,7 +48,8 @@ class ManorComponent {
 }
 
 class KnightComponent {
-  constructor({ name, level = 1, status = '闲置', assignedQuest = null, isNPC = false, icon = '⚔️' } = {}) {
+  constructor({ id, name, level = 1, status = '闲置', assignedQuest = null, isNPC = false, icon = '⚔️' } = {}) {
+    this.id = id;
     this.name = name;
     this.level = level;
     this.status = status;
@@ -71,7 +72,9 @@ class QuestComponent {
 }
 
 class EquipmentComponent {
-  constructor({ type, tier = 1, attack = 0, defense = 0, speed = 0, luck = 0, equipped = false, equippedTo = null } = {}) {
+  constructor({ id, name, type, tier = 1, attack = 0, defense = 0, speed = 0, luck = 0, equipped = false, equippedTo = null } = {}) {
+    this.id = id;
+    this.name = name;
     this.type = type;
     this.tier = tier;
     this.attack = attack;

@@ -475,22 +475,23 @@ eventBus.on('questDispatchFailed', ({ reason }) => {
   }
 });
 
-eventBus.on('equipmentAdded', (equipment) => {
+eventBus.on('equipmentAdded', ({ equipment }) => {
   showMessageBox('获得装备', `你获得了新的装备：${equipment.name} (${equipment.type})！`);
   renderEquipmentInventory();
 });
 
 eventBus.on('knightEquipped', ({ knightId, equipmentId }) => {
   const knight = gameState.knights.find(k => k.id === knightId);
-  const equipment = gameState.equipment.inventory.find(e => e.id === equipmentId);
-  showMessageBox('装备成功', `${knight.name} 装备了 ${equipment.name}！`);
+  // 直接从库存里找不到时，回退到类型匹配（保险）
+  const equipment = gameState.equipment.inventory.find(e => e.id === equipmentId) || gameState.equipment.inventory.find(e => e.equipped && e.equippedTo === knightId);
+  showMessageBox('装备成功', `${knight ? knight.name : ('骑士 #' + knightId)} 装备了 ${equipment ? equipment.name : '装备'}！`);
   renderKnightsPage();
   renderEquipmentInventory();
 });
 
 eventBus.on('knightUnequipped', ({ knightId, equipmentType }) => {
   const knight = gameState.knights.find(k => k.id === knightId);
-  showMessageBox('卸下装备', `${knight.name} 卸下了 ${equipmentType}。`);
+  showMessageBox('卸下装备', `${knight ? knight.name : ('骑士 #' + knightId)} 卸下了 ${equipmentType}。`);
   renderKnightsPage();
   renderEquipmentInventory();
 });

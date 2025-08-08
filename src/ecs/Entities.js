@@ -27,7 +27,9 @@ function createManorEntity(world, manorData) {
 
 function createKnightEntity(world, knightData) {
   const entity = world.createEntity();
-  world.addComponent(entity, new KnightComponent(knightData));
+  // Ensure knights have a stable public id aligned with their entity id for UI interactions
+  const dataWithId = { id: knightData.id ?? entity, ...knightData };
+  world.addComponent(entity, new KnightComponent(dataWithId));
   return entity;
 }
 

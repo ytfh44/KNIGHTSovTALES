@@ -304,15 +304,13 @@ class EquipmentSystem extends System {
     const equipmentComp = this.world.getComponent(equipmentEntity, EquipmentComponent);
     if (!knightComp || !equipmentComp || equipmentComp.equipped) return false;
 
-    // Unequip existing equipment of same type
+    // Disallow equipping if same type already equipped on this knight
     const existingEquipped = this.world.query(EquipmentComponent).find(e => {
       const ec = this.world.getComponent(e, EquipmentComponent);
       return ec.type === equipmentComp.type && ec.equippedTo === knightEntity;
     });
     if (existingEquipped) {
-      const existingComp = this.world.getComponent(existingEquipped, EquipmentComponent);
-      existingComp.equipped = false;
-      existingComp.equippedTo = null;
+      return false;
     }
 
     // Equip new item
@@ -321,7 +319,7 @@ class EquipmentSystem extends System {
     if (!knightComp.equipment) knightComp.equipment = {};
     knightComp.equipment[equipmentComp.type] = equipmentComp;
     
-    eventBus.emit('knightEquipped', { knightId: knightEntity, equipmentId: equipmentEntity });
+    eventBus.emit('knightEquipped', { knightId: knightComp.id ?? knightEntity, equipmentId: equipmentComp.id });
     eventBus.emit('stateChanged', this.world.getComponent(
       this.world.query(GameStateComponent)[0], 
       GameStateComponent
@@ -344,7 +342,7 @@ class EquipmentSystem extends System {
     equipmentComp.equippedTo = null;
     delete knightComp.equipment[type];
     
-    eventBus.emit('knightUnequipped', { knightId: knightEntity, equipmentType: type });
+    eventBus.emit('knightUnequipped', { knightId: knightComp.id ?? knightEntity, equipmentType: type });
     eventBus.emit('stateChanged', this.world.getComponent(
       this.world.query(GameStateComponent)[0], 
       GameStateComponent
