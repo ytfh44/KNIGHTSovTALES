@@ -74,3 +74,12 @@ export function calculateKnightPower(knightId) {
   const knightEid = world.query(KnightComponent).find(e => world.getComponent(e, KnightComponent).id === knightId);
   return tournamentSystem.calculatePower(knightEid);
 }
+
+export function buildManor(type) {
+  return resourceSystem.buildManor(type);
+}
+
+export function upgradeManor(manorId) {
+  const manorEid = world.query(ManorComponent).find(e => world.getComponent(e, ManorComponent).id === manorId);
+  return resourceSystem.upgradeManor(manorEid);
+}

@@ -14,12 +14,34 @@ class GameStateComponent {
 }
 
 class ManorComponent {
-  constructor({ id, name, goldRate = 1, foodRate = 1, lastCollected = Date.now() } = {}) {
+  static constructionCost(type) {
+    const costs = {
+      basic: { gold: 1000, food: 500 },
+      farm: { gold: 800, food: 800 },
+      mine: { gold: 1200, food: 300 },
+      castle: { gold: 2000, food: 1000 }
+    };
+    return costs[type] || costs.basic;
+  }
+
+  static upgradeCost(currentType) {
+    const costs = {
+      basic: { gold: 500, food: 250 },
+      farm: { gold: 400, food: 400 },
+      mine: { gold: 600, food: 150 },
+      castle: { gold: 1000, food: 500 }
+    };
+    return costs[currentType] || costs.basic;
+  }
+
+  constructor({ id, name, type = 'basic', goldRate = 1, foodRate = 1, lastCollected = Date.now(), level = 1 } = {}) {
     this.id = id;
     this.name = name;
+    this.type = type;
     this.goldRate = goldRate;
     this.foodRate = foodRate;
     this.lastCollected = lastCollected;
+    this.level = level;
   }
 }
 

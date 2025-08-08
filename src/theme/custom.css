@@ -1,32 +1,82 @@
 /* Custom Game Styles */
+:root {
+    /* Custom Colors - can be overridden in themes */
+    --custom-card-bg: #808080;
+    --custom-card-border-light: #c0c0c0;
+    --custom-card-border-dark: #000;
+
+    --quest-reward-bg: #ffff00;
+    --quest-reward-text: #000;
+    /* A11y Note: Small font sizes (e.g., 8px, 10px) can be hard to read for some users.
+       Consider using a base font size and `rem` units for better scalability,
+       or providing a text size setting. */
+
+    --knight-icon-bg: #000080;
+    --knight-icon-text: #fff;
+
+    --equipment-equipped-filter: brightness(0.8);
+    --equipment-tag-bg: #008000;
+    --equipment-tag-text: #fff;
+    --equipment-tag-border: #000;
+}
+
 
 /* 领地概览 */
+.manors-toolbar {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    border: 2px solid;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    padding: 6px;
+    margin-bottom: 8px;
+    z-index: 2;
+}
+
+.manors-summary {
+    font-size: 10px;
+    margin-bottom: 6px;
+}
+
+.manors-grid-container {
+    max-height: 240px; /* 保证较多庄园时可滚动 */
+    overflow-y: auto;
+    border: 2px inset var(--border-dark);
+    padding: 6px;
+}
+
 .manors-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 10px;
-    margin-bottom: 15px;
 }
 
 .manor-card {
-    background: #808080;
+    background: var(--custom-card-bg);
     border: 2px solid;
-    border-top-color: #c0c0c0;
-    border-left-color: #c0c0c0;
-    border-right-color: #000;
-    border-bottom-color: #000;
+    border-top-color: var(--custom-card-border-light);
+    border-left-color: var(--custom-card-border-light);
+    border-right-color: var(--custom-card-border-dark);
+    border-bottom-color: var(--custom-card-border-dark);
     padding: 10px;
     text-align: center;
     cursor: pointer;
     transition: all 0.1s ease-in-out;
 }
 
-.manor-card:active {
-    border-top-color: #000;
-    border-left-color: #000;
-    border-right-color: #c0c0c0;
-    border-bottom-color: #c0c0c0;
+.manor-card:active, .manor-card:focus-visible {
+    border-top-color: var(--custom-card-border-dark);
+    border-left-color: var(--custom-card-border-dark);
+    border-right-color: var(--custom-card-border-light);
+    border-bottom-color: var(--custom-card-border-light);
 }
+.manor-card:focus-visible {
+    outline: 2px solid var(--highlight-color);
+}
+
 
 /* 任务列表 */
 .quest-list {
@@ -36,12 +86,12 @@
 }
 
 .quest-card {
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     padding: 8px;
 }
 
@@ -58,10 +108,10 @@
 }
 
 .quest-reward {
-    background: #ffff00;
-    color: #000;
+    background: var(--quest-reward-bg);
+    color: var(--quest-reward-text);
     padding: 1px 4px;
-    border: 1px solid #000;
+    border: 1px solid var(--custom-card-border-dark);
     font-size: 10px;
     font-weight: bold;
 }
@@ -70,7 +120,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 10px;
-    color: #000;
+    color: var(--text-color);
 }
 
 .quest-action {
@@ -84,7 +134,7 @@
     height: 300px; /* Adjust height as needed */
     overflow-y: auto;
     margin-bottom: 20px;
-    border: 2px inset #808080;
+    border: 2px inset var(--border-dark);
     padding: 5px;
 }
 
@@ -95,26 +145,32 @@
 }
 
 .knight-card {
-    background: #808080;
+    background: var(--custom-card-bg);
     border: 2px solid;
-    border-top-color: #c0c0c0;
-    border-left-color: #c0c0c0;
-    border-right-color: #000;
-    border-bottom-color: #000;
+    border-top-color: var(--custom-card-border-light);
+    border-left-color: var(--custom-card-border-light);
+    border-right-color: var(--custom-card-border-dark);
+    border-bottom-color: var(--custom-card-border-dark);
     aspect-ratio: 3/4;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     position: relative;
+    cursor: pointer;
 }
 
-.knight-card:active:not(.disabled) {
-    border-top-color: #000;
-    border-left-color: #000;
-    border-right-color: #c0c0c0;
-    border-bottom-color: #c0c0c0;
+.knight-card:active:not(.disabled), .knight-card:focus-visible:not(.disabled) {
+    border-top-color: var(--custom-card-border-dark);
+    border-left-color: var(--custom-card-border-dark);
+    border-right-color: var(--custom-card-border-light);
+    border-bottom-color: var(--custom-card-border-light);
 }
+
+.knight-card:focus-visible:not(.disabled) {
+    outline: 2px solid var(--highlight-color);
+}
+
 
 .knight-card.disabled {
     filter: grayscale(100%);
@@ -125,12 +181,12 @@
 .knight-icon {
     width: 60%;
     height: 60%;
-    background: #000080;
+    background: var(--knight-icon-bg);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 14px;
-    color: white;
+    color: var(--knight-icon-text);
     margin-bottom: 3px;
 }
 
@@ -144,18 +200,18 @@
     position: absolute;
     top: 2px;
     right: 2px;
-    background: #ffff00;
-    color: #000;
+    background: var(--quest-reward-bg);
+    color: var(--quest-reward-text);
     font-size: 8px;
     padding: 1px 2px;
-    border: 1px solid #000;
+    border: 1px solid var(--custom-card-border-dark);
 }
 
 /* 装备库 */
 .equipment-inventory-container {
     height: 200px; /* Adjust height as needed */
     overflow-y: auto;
-    border: 2px inset #808080;
+    border: 2px inset var(--border-dark);
     padding: 5px;
 }
 
@@ -168,12 +224,12 @@
 }
 
 .equipment-item {
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     padding: 8px;
     flex: 1 1 calc(50% - 5px); /* Allow two items per row on wider screens, adjust for gap */
     min-width: 100px; /* Minimum width for equipment item */
@@ -184,7 +240,7 @@
 .equipment-item h4 {
     font-size: 12px;
     margin-bottom: 5px;
-    color: #000080;
+    color: var(--highlight-color);
 }
 
 .equipment-item p {
@@ -197,33 +253,64 @@
 }
 
 .equipment-item.equipped {
-    filter: brightness(0.8);
+    filter: var(--equipment-equipped-filter);
 }
 
 .knight-equipment .equipment-tag {
-    background: #008000;
-    color: white;
+    background: var(--equipment-tag-bg);
+    color: var(--equipment-tag-text);
     font-size: 8px;
     padding: 1px 3px;
-    border: 1px solid #000;
+    border: 1px solid var(--equipment-tag-border);
     margin-left: 2px;
     cursor: pointer;
     white-space: nowrap;
 }
 
-.knight-equipment .equipment-tag:hover {
+.knight-equipment .equipment-tag:hover, .knight-equipment .equipment-tag:focus-visible {
     filter: brightness(1.2);
+}
+
+/* 庄园建设 */
+.manor-actions {
+    margin-top: 10px;
+}
+
+#build-manor-options {
+    background: var(--surface);
+    border: 2px solid;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    padding: 8px;
+}
+
+.build-option {
+    background: var(--custom-card-bg);
+    border: 2px solid;
+    border-top-color: var(--custom-card-border-light);
+    border-left-color: var(--custom-card-border-light);
+    border-right-color: var(--custom-card-border-dark);
+    border-bottom-color: var(--custom-card-border-dark);
+    padding: 6px;
+    margin: 6px 0;
+    cursor: pointer;
+}
+
+.build-option:hover, .build-option:focus-visible {
+    filter: brightness(1.05);
 }
 
 /* 比武大会 */
 .tournament-section {
     margin-top: 15px;
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
-    background: #c0c0c0;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    background: var(--surface);
     padding: 10px;
 }
 
@@ -239,7 +326,7 @@
 
 .tournament-history {
     margin-top: 15px;
-    border: 2px inset #808080;
+    border: 2px inset var(--border-dark);
     height: 150px;
     overflow-y: auto;
     padding: 5px;
@@ -247,7 +334,7 @@
 
 .tournament-history h4 {
     font-size: 12px;
-    color: #000080;
+    color: var(--highlight-color);
     margin-bottom: 5px;
 }
 

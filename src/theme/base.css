@@ -1,5 +1,39 @@
 @import url('https://rsms.me/inter/inter.css');
 
+:root {
+    /* Main Colors */
+    --surface: #c0c0c0;
+    --background: #008080;
+    --text-color: #000;
+
+    /* Borders & Shadows */
+    --border-light: #dfdfdf;
+    --border-dark: #808080;
+    --shadow-color: rgba(0,0,0,0.8);
+    --shadow-raised: 2px 2px 0px 0px var(--shadow-color);
+    --shadow-raised-inactive: 1px 1px 0px 0px var(--shadow-color);
+
+    /* Title Bar */
+    --title-bar-active-bg: linear-gradient(90deg, #000080, #1084d0);
+    --title-bar-active-text: #fff;
+    /* A11y Fix: Improved contrast for inactive title bars */
+    --title-bar-inactive-bg: #777;
+    --title-bar-inactive-text: #ddd;
+
+    /* UI Elements */
+    --button-bg: #c0c0c0;
+    --button-hover-bg: #dcdcdc;
+    --highlight-color: #000080;
+    /* A11y Fix: Increased contrast for disabled/dimmed text */
+    --text-disabled: #4b4b4b;
+
+    /* Special Colors */
+    --avatar-bg: #800080;
+    --avatar-text: #fff;
+    --special-icon-color: gold;
+}
+
+
 /* WIN95主题基础样式 */
 * {
     margin: 0;
@@ -9,31 +43,42 @@
 }
 
 body {
-    background: #008080;
-    color: #000;
+    background: var(--background);
+    color: var(--text-color);
     height: 100vh;
     overflow: hidden;
     position: relative;
 }
 
+/* A11y: Added focus-visible state for keyboard navigation */
+:focus-visible {
+    outline: 2px dotted var(--highlight-color);
+    outline-offset: 2px;
+}
+/* Remove default outline for elements that have their own focus style */
+.win95-button:focus-visible, .title-button:focus-visible {
+    outline: none;
+}
+
+
 .window {
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
-    background: #c0c0c0;
-    box-shadow: 2px 2px 0px 0px rgba(0,0,0,0.8);
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
     transition: box-shadow 0.1s ease-out;
 }
 
 .window.inactive {
-    box-shadow: 1px 1px 0px 0px rgba(0,0,0,0.8);
+    box-shadow: var(--shadow-raised-inactive);
 }
 
 .title-bar {
-    background: linear-gradient(90deg, #000080, #1084d0);
-    color: white;
+    background: var(--title-bar-active-bg);
+    color: var(--title-bar-active-text);
     padding: 3px 5px;
     display: flex;
     justify-content: space-between;
@@ -44,8 +89,8 @@ body {
 }
 
 .window.inactive .title-bar {
-    background: #808080;
-    color: #c0c0c0;
+    background: var(--title-bar-inactive-bg);
+    color: var(--title-bar-inactive-text);
 }
 
 .title-bar-controls {
@@ -57,11 +102,11 @@ body {
     width: 16px;
     height: 14px;
     border: 1px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
-    background: #c0c0c0;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    background: var(--button-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -70,7 +115,12 @@ body {
 }
 
 .title-button:hover {
-    background-color: #dcdcdc;
+    background-color: var(--button-hover-bg);
+}
+
+/* A11y: Focus style for title buttons */
+.title-button:focus-visible {
+    border: 1px dotted var(--highlight-color);
 }
 
 /* 主容器 */
@@ -91,12 +141,12 @@ body {
     display: flex;
     justify-content: space-between;
     padding: 8px 12px;
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
     margin-bottom: 8px;
 }
 
@@ -109,18 +159,18 @@ body {
 .avatar {
     width: 32px;
     height: 32px;
-    background: #800080; /* Purple for royalty */
+    background: var(--avatar-bg);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: bold;
     font-size: 14px;
-    color: white;
+    color: var(--avatar-text);
 }
 
 .user-details {
@@ -135,7 +185,7 @@ body {
 
 .level {
     font-size: 10px;
-    color: #808080;
+    color: var(--text-disabled);
 }
 
 .resources {
@@ -148,13 +198,13 @@ body {
     display: flex;
     align-items: center;
     gap: 3px;
-    background: #c0c0c0;
+    background: var(--surface);
     padding: 2px 5px;
     border: 2px solid;
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
     font-size: 10px;
 }
 
@@ -162,12 +212,12 @@ body {
 .main-content {
     flex-grow: 1;
     overflow-y: auto;
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
     padding: 12px;
     position: relative;
 }
@@ -187,7 +237,7 @@ body {
     font-size: 14px;
     font-weight: bold;
     margin-bottom: 10px;
-    color: #000080;
+    color: var(--highlight-color);
     display: flex;
     align-items: center;
     gap: 5px;
@@ -199,12 +249,12 @@ body {
 
 /* 按钮样式 */
 .win95-button {
-    background: #c0c0c0;
+    background: var(--button-bg);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     padding: 8px 15px;
     font-size: 12px;
     cursor: pointer;
@@ -215,16 +265,19 @@ body {
     justify-content: center;
 }
 
+.win95-button:active, .win95-button:focus-visible {
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
+}
+
 .win95-button:active {
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
     transform: translate(1px, 1px);
 }
 
 .win95-button:hover {
-    background-color: #dcdcdc;
+    background-color: var(--button-hover-bg);
 }
 
 /* 底部导航 */
@@ -232,12 +285,12 @@ body {
     display: flex;
     justify-content: space-around;
     padding: 8px 0;
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
     margin-top: 8px;
 }
 
@@ -246,7 +299,7 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    color: #000;
+    color: var(--text-color);
     text-decoration: none;
     font-size: 10px;
     cursor: pointer;
@@ -254,8 +307,8 @@ body {
 }
 
 .nav-item.active {
-    background: #000080;
-    color: white;
+    background: var(--highlight-color);
+    color: var(--title-bar-active-text);
 }
 
 .nav-item:hover:not(.active) {
@@ -265,12 +318,12 @@ body {
 .nav-icon {
     width: 20px;
     height: 20px;
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -278,42 +331,50 @@ body {
 }
 
 .nav-icon.special {
-    color: gold;
+    color: var(--special-icon-color);
 }
 
-/* Generic Win95 scrollbar helper class */
+/*
+  Generic Win95 scrollbar helper class.
+  Note: This uses the non-standard `::-webkit-scrollbar` pseudo-element.
+  It will only work on WebKit-based browsers (Chrome, Safari, Edge).
+  Firefox has `scrollbar-width` and `scrollbar-color`, but they offer less styling control.
+  For cross-browser consistency, default scrollbars might be preferable unless this specific aesthetic is critical.
+*/
 .win95-scroll {
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface) var(--surface);
 }
 .win95-scroll::-webkit-scrollbar {
     width: 16px;
 }
 .win95-scroll::-webkit-scrollbar-track {
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
 }
 .win95-scroll::-webkit-scrollbar-thumb {
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
 }
 .win95-scroll::-webkit-scrollbar-thumb:hover {
-    background: #e0e0e0;
+    background: var(--button-hover-bg);
 }
 .win95-scroll::-webkit-scrollbar-button {
-    background: #c0c0c0;
+    background: var(--surface);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     display: block;
     height: 16px;
     width: 16px;
@@ -339,13 +400,13 @@ body {
     width: 80%;
     max-width: 300px;
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
-    background: #c0c0c0;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
+    background: var(--surface);
     padding: 10px;
-    box-shadow: 2px 2px 0px 0px rgba(0,0,0,0.8);
+    box-shadow: var(--shadow-raised);
     z-index: 1000;
 }
 
@@ -353,12 +414,12 @@ body {
     font-weight: bold;
     font-size: 14px;
     margin-bottom: 5px;
-    color: #000080;
+    color: var(--highlight-color);
 }
 
 .message-content {
     font-size: 12px;
-    color: #000;
+    color: var(--text-color);
     line-height: 1.4;
 }
 
@@ -370,12 +431,12 @@ body {
 }
 
 .message-button {
-    background: #c0c0c0;
+    background: var(--button-bg);
     border: 2px solid;
-    border-top-color: #dfdfdf;
-    border-left-color: #dfdfdf;
-    border-right-color: #808080;
-    border-bottom-color: #808080;
+    border-top-color: var(--border-light);
+    border-left-color: var(--border-light);
+    border-right-color: var(--border-dark);
+    border-bottom-color: var(--border-dark);
     padding: 8px 15px;
     font-size: 12px;
     cursor: pointer;
@@ -384,16 +445,19 @@ body {
     justify-content: center;
 }
 
+.message-button:active, .message-button:focus-visible {
+    border-top-color: var(--border-dark);
+    border-left-color: var(--border-dark);
+    border-right-color: var(--border-light);
+    border-bottom-color: var(--border-light);
+}
+
 .message-button:active {
-    border-top-color: #808080;
-    border-left-color: #808080;
-    border-right-color: #dfdfdf;
-    border-bottom-color: #dfdfdf;
     transform: translate(1px, 1px);
 }
 
 .message-button:hover {
-    background-color: #dcdcdc;
+    background-color: var(--button-hover-bg);
 }
 
 @media screen and (max-width: 600px) {

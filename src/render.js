@@ -1,7 +1,7 @@
 import eventBus from './eventBus.js';
-import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, generateEquipment, addEquipmentToInventory, equipKnight, unequipKnight, startTournament, calculateKnightPower, simulateTournamentRound, endTournament } from './gameLogic.js';
+import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, generateEquipment, addEquipmentToInventory, equipKnight, unequipKnight, startTournament, calculateKnightPower, simulateTournamentRound, endTournament, buildManor, upgradeManor } from './gameLogic.js';
 import { world } from './ecs/instance.js';
-import { KnightComponent } from './ecs/Components.js';
+import { KnightComponent, ManorComponent } from './ecs/Components.js';
 
 // Add helper to find player knights or tournament NPC by ID
 function findKnightById(id) {
@@ -82,16 +82,67 @@ function updateResourcesDisplay() {
 
 // 渲染庄园页面
 function renderManorsPage() {
-  const container = document.getElementById('manors-grid');
-  container.innerHTML = '';
-  gameState.manors.forEach(manor => {
+  const grid = document.getElementById('manors-grid');
+  grid.innerHTML = '';
+
+  // 读取筛选与排序选项
+  const filterSelect = document.getElementById('manor-filter-select');
+  const sortSelect = document.getElementById('manor-sort-select');
+  const filter = filterSelect ? filterSelect.value : 'all';
+  const sortBy = sortSelect ? sortSelect.value : 'none';
+
+  let manors = [...gameState.manors];
+  if (filter !== 'all') {
+    manors = manors.filter(m => (m.type || 'basic') === filter);
+  }
+  if (sortBy !== 'none') {
+    const sorters = {
+      gold: (a, b) => (b.goldRate || 0) - (a.goldRate || 0),
+      food: (a, b) => (b.foodRate || 0) - (a.foodRate || 0),
+      level: (a, b) => (b.level || 1) - (a.level || 1),
+      type: (a, b) => String(a.type || 'basic').localeCompare(String(b.type || 'basic'))
+    };
+    manors.sort(sorters[sortBy] || (() => 0));
+  }
+
+  // 汇总
+  const totalGold = manors.reduce((s, m) => s + (m.goldRate || 0), 0);
+  const totalFood = manors.reduce((s, m) => s + (m.foodRate || 0), 0);
+  const summary = document.getElementById('manors-summary');
+  if (summary) summary.textContent = `当前显示：${manors.length} 座 | 总黄金产出/s：${totalGold.toFixed(1)} | 总食物产出/s：${totalFood.toFixed(1)}`;
+
+  manors.forEach(manor => {
     const card = document.createElement('div');
     card.className = 'manor-card';
     card.innerHTML = `
-      <h4>${manor.name}</h4>
-      <p style="font-size:10px;">产出：<br>黄金: ${manor.goldRate}/s, 食物: ${manor.foodRate}/s</p>
+      <h4>${manor.name} (Lv.${manor.level || 1})</h4>
+      <p style="font-size:10px;">类型: ${manor.type || 'basic'}</p>
+      <p style="font-size:10px;">产出：<br>黄金: ${Number(manor.goldRate).toFixed(1)}/s, 食物: ${Number(manor.foodRate).toFixed(1)}/s</p>
+      <button class="win95-button upgrade-button" data-manor-id="${manor.id}">升级</button>
     `;
-    container.appendChild(card);
+    grid.appendChild(card);
+    // 点击卡片收取资源
+    card.addEventListener('click', () => collectManorResources(manor.id));
+  });
+  // 升级按钮事件
+  grid.querySelectorAll('.upgrade-button').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const manorId = +e.target.dataset.manorId;
+      const manor = gameState.manors.find(m => m.id === manorId);
+      const cost = ManorComponent.upgradeCost(manor.type || 'basic');
+      showConfirmBox(
+        '升级庄园',
+        `确定要升级 ${manor.name} 吗？<br>需要黄金: ${cost.gold}, 食物: ${cost.food}`,
+        () => {
+          const success = upgradeManor(manorId);
+          if (!success) {
+            showMessageBox('升级失败', '资源不足或无法升级。');
+          }
+        },
+        () => {}
+      );
+    });
   });
 }
 
@@ -286,6 +337,46 @@ function initialize() {
   document.getElementById('simulate-round-button').addEventListener('click', simulateTournamentRound);
   document.getElementById('domain-stats-button').addEventListener('click', showDomainStatsPage);
   document.getElementById('family-tree-button').addEventListener('click', () => showMessageBox('TODO', '家族谱系功能待开发。'));
+  // 庄园建设按钮
+  const buildBtn = document.getElementById('build-manor-button');
+  if (buildBtn) {
+    buildBtn.addEventListener('click', () => {
+      const panel = document.getElementById('build-manor-options');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    });
+  }
+  const cancelBuildBtn = document.getElementById('cancel-build-button');
+  if (cancelBuildBtn) {
+    cancelBuildBtn.addEventListener('click', () => {
+      const panel = document.getElementById('build-manor-options');
+      panel.style.display = 'none';
+    });
+  }
+  // 建设选项事件
+  document.querySelectorAll('#build-manor-options .build-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const type = opt.dataset.type;
+      const cost = ManorComponent.constructionCost(type);
+      showConfirmBox(
+        '兴建庄园',
+        `确定要兴建 ${type} 庄园吗？<br>需要黄金: ${cost.gold}, 食物: ${cost.food}`,
+        () => {
+          const eid = buildManor(type);
+          if (eid) {
+            showMessageBox('建设成功', `成功兴建了 ${type} 庄园！`);
+            document.getElementById('build-manor-options').style.display = 'none';
+            renderManorsPage();
+          }
+        },
+        () => {}
+      );
+    });
+  });
+  // 筛选与排序变更时重渲染
+  const filterSelect = document.getElementById('manor-filter-select');
+  const sortSelect = document.getElementById('manor-sort-select');
+  if (filterSelect) filterSelect.addEventListener('change', renderManorsPage);
+  if (sortSelect) sortSelect.addEventListener('change', renderManorsPage);
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', function() {
       document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
@@ -322,6 +413,18 @@ eventBus.on('resourcesUpdated', ({ gold, food }) => {
 eventBus.on('resourcesCollected', ({ manorId, goldEarned, foodEarned }) => {
   const name = gameState.manors.find(m => m.id === manorId).name;
   showMessageBox('资源已收取', `从${name}收获了 ${goldEarned} 黄金和 ${foodEarned} 食物！`);
+  renderManorsPage();
+});
+// 建设与升级事件
+eventBus.on('buildFailed', ({ reason, requiredGold, requiredFood }) => {
+  showMessageBox('建设失败', `资源不足！需要 黄金: ${requiredGold}，食物: ${requiredFood}`);
+});
+eventBus.on('manorBuilt', ({ manorId, type }) => {
+  showMessageBox('庄园建成', `成功兴建了 ${type} 庄园 #${manorId}！`);
+  renderManorsPage();
+});
+eventBus.on('manorUpgraded', ({ manorId, level }) => {
+  showMessageBox('庄园升级', `庄园 #${manorId} 已升级至 Lv.${level}！`);
   renderManorsPage();
 });
 eventBus.on('recruitFailed', ({ reason, currentGold }) => {

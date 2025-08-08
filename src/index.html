@@ -50,8 +50,52 @@
             <div class="page active" id="domain-page">
                 <div class="section-title"><span class="icon">🏰</span>城堡概览</div>
                 <p style="font-size: 12px; margin-bottom: 15px;">点击庄园可收取资源。</p>
-                <div class="manors-grid" id="manors-grid">
-                    <!-- Manors will be rendered here dynamically -->
+                <div id="manors-toolbar" class="manors-toolbar">
+                    <div id="manors-summary" class="manors-summary">当前显示：0 座 | 总黄金产出/s：0 | 总食物产出/s：0</div>
+                    <div class="manor-filters">
+                        <label for="manor-filter-select" style="font-size:10px;">筛选:</label>
+                        <select id="manor-filter-select" class="win95-select">
+                            <option value="all">全部类型</option>
+                            <option value="basic">基础</option>
+                            <option value="farm">农场</option>
+                            <option value="mine">矿山</option>
+                            <option value="castle">城堡</option>
+                        </select>
+                        <label for="manor-sort-select" style="font-size:10px; margin-left:8px;">排序:</label>
+                        <select id="manor-sort-select" class="win95-select">
+                            <option value="none">默认</option>
+                            <option value="gold">黄金产出</option>
+                            <option value="food">食物产出</option>
+                            <option value="level">等级</option>
+                            <option value="type">类型</option>
+                        </select>
+                        <button class="win95-button" id="build-manor-button" style="margin-left:8px;">兴建新庄园</button>
+                    </div>
+                    <div id="build-manor-options" style="display:none; margin-top:10px;">
+                        <div class="build-option" data-type="basic">
+                            <h4>基础庄园</h4>
+                            <p>需要: 黄金 1000，食物 500</p>
+                            <p>产出: 黄金 1/s, 食物 1/s</p>
+                        </div>
+                        <div class="build-option" data-type="farm">
+                            <h4>农场庄园</h4>
+                            <p>需要: 黄金 800，食物 800</p>
+                            <p>产出: 黄金 0/s, 食物 2/s</p>
+                        </div>
+                        <div class="build-option" data-type="mine">
+                            <h4>矿山庄园</h4>
+                            <p>需要: 黄金 1200，食物 300</p>
+                            <p>产出: 黄金 2/s, 食物 0/s</p>
+                        </div>
+                        <div style="margin-top:6px;">
+                            <button class="win95-button" id="cancel-build-button">取消</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="manors-grid-container win95-scroll" id="manors-grid-container">
+                    <div class="manors-grid" id="manors-grid">
+                        <!-- Manors will be rendered here dynamically -->
+                    </div>
                 </div>
                 <div class="section-title" style="margin-top: 20px;"><span class="icon">🛡️</span>骑士团</div>
                 <p style="font-size: 12px; margin-bottom: 10px;">目前有 <span id="knight-count">0</span> / 12 位骑士。</p>

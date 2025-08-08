@@ -97,6 +97,64 @@ class ResourceSystem extends System {
 
     return { goldEarned, foodEarned };
   }
+
+  buildManor(type) {
+    const gsEntities = this.world.query(GameStateComponent);
+    if (!gsEntities.length) return false;
+    const gsComp = this.world.getComponent(gsEntities[0], GameStateComponent);
+    
+    const cost = ManorComponent.constructionCost(type);
+    if (gsComp.gold < cost.gold || gsComp.food < cost.food) {
+      eventBus.emit('buildFailed', { reason: 'notEnoughResources', requiredGold: cost.gold, requiredFood: cost.food });
+      return false;
+    }
+    
+    gsComp.gold -= cost.gold;
+    gsComp.food -= cost.food;
+    
+    const manorId = this.world.query(ManorComponent).length + 1;
+    const data = {
+      id: manorId,
+      name: `${type}庄园 #${manorId}`,
+      type,
+      goldRate: type === 'mine' ? 2 : type === 'farm' ? 0 : 1,
+      foodRate: type === 'farm' ? 2 : type === 'mine' ? 0 : 1,
+      lastCollected: Date.now(),
+      level: 1
+    };
+    
+    const manorEntity = this.world.createEntity();
+    this.world.addComponent(manorEntity, new ManorComponent(data));
+    
+    eventBus.emit('manorBuilt', { manorId, type });
+    eventBus.emit('resourcesUpdated', { gold: gsComp.gold, food: gsComp.food });
+    return manorEntity;
+  }
+  
+  upgradeManor(manorEntity) {
+    const manorComp = this.world.getComponent(manorEntity, ManorComponent);
+    if (!manorComp) return false;
+    
+    const gsEntities = this.world.query(GameStateComponent);
+    if (!gsEntities.length) return false;
+    const gsComp = this.world.getComponent(gsEntities[0], GameStateComponent);
+    
+    const cost = ManorComponent.upgradeCost(manorComp.type);
+    if (gsComp.gold < cost.gold || gsComp.food < cost.food) {
+      eventBus.emit('upgradeFailed', { reason: 'notEnoughResources', requiredGold: cost.gold, requiredFood: cost.food });
+      return false;
+    }
+    
+    gsComp.gold -= cost.gold;
+    gsComp.food -= cost.food;
+    manorComp.level += 1;
+    manorComp.goldRate *= 1.2;
+    manorComp.foodRate *= 1.2;
+    
+    eventBus.emit('manorUpgraded', { manorId: manorComp.id, level: manorComp.level });
+    eventBus.emit('resourcesUpdated', { gold: gsComp.gold, food: gsComp.food });
+    return true;
+  }
 }
 
 class RecruitmentSystem extends System {
