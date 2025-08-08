@@ -4,8 +4,8 @@ import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, gen
 // Add helper to find player knights or tournament NPC by ID
 function findKnightById(id) {
   let k = gameState.knights.find(k => k.id === id);
-  if (!k && gameState.tournament.npcKnights) {
-    k = gameState.tournament.npcKnights.find(n => n.id === id);
+  if (!k && gameState.tournament && gameState.tournament.npcEntities) {
+    k = gameState.tournament.npcEntities.find(n => n.id === id);
   }
   return k;
 }
@@ -29,6 +29,15 @@ function showMessageBox(title, content) {
 function hideMessageBox() {
   const box = document.getElementById('message-box');
   box.style.display = 'none';
+}
+
+// 显示领地统计页面
+function showDomainStatsPage() {
+  const page = document.getElementById('domain-stats-page');
+  page.style.display = 'block';
+  page.style.zIndex = getHighestZIndex() + 1; // Bring to front
+  document.querySelectorAll('.window').forEach(w => w.classList.add('inactive'));
+  page.classList.remove('inactive');
 }
 
 // 通用确认框，支持自定义确定/取消回调
@@ -220,7 +229,7 @@ function renderQuestsPage() {
   const container = document.getElementById('quest-list');
   container.innerHTML = '';
   gameState.quests.forEach(q => {
-    const isAssigned = q.knightId !== null;
+    const isAssigned = q.assignedKnight !== null;
     const card = document.createElement('div');
     card.className = 'quest-card';
     card.innerHTML = `
@@ -230,7 +239,7 @@ function renderQuestsPage() {
       </div>
       <div class="quest-info">
         <div>耗时: ${q.time/1000}s</div>
-        <div>状态: ${isAssigned ? '骑士 #' + q.knightId + ' 远征中' : '可派遣'}</div>
+        <div>状态: ${isAssigned ? '骑士 #' + q.assignedKnight + ' 远征中' : '可派遣'}</div>
       </div>
       <div class="quest-action">
         <button class="win95-button" ${isAssigned ? 'disabled' : ''} data-quest-id="${q.id}">
@@ -273,6 +282,8 @@ function initialize() {
   document.getElementById('recruit-knight-button').addEventListener('click', recruitKnight);
   document.getElementById('start-tournament-button').addEventListener('click', startTournament);
   document.getElementById('simulate-round-button').addEventListener('click', simulateTournamentRound);
+  document.getElementById('domain-stats-button').addEventListener('click', showDomainStatsPage);
+  document.getElementById('family-tree-button').addEventListener('click', () => showMessageBox('TODO', '家族谱系功能待开发。'));
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', function() {
       document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
