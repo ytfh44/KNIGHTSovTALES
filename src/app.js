@@ -1,33 +1,47 @@
 import { initialize } from './render.js';
-import { World } from './ecs/ECS.js';
-import { createGameStateEntity, createManorEntity, createKnightEntity, createQuestEntity, createEquipmentEntity, createTournamentEntity } from './ecs/Entities.js';
-import { ResourceSystem, RecruitmentSystem, QuestSystem, EquipmentSystem, TournamentSystem } from './ecs/Systems.js';
-import { GameStateComponent, ManorComponent, KnightComponent, QuestComponent, EquipmentComponent, TournamentComponent } from './ecs/Components.js';
+import { world, resourceSystem, recruitmentSystem, questSystem, equipmentSystem, tournamentSystem } from './ecs/instance.js';
 
-// ECS world and systems initialization
-const world = new World();
-const resourceSystem = new ResourceSystem();
-const recruitmentSystem = new RecruitmentSystem();
-const questSystem = new QuestSystem();
-const equipmentSystem = new EquipmentSystem();
-const tournamentSystem = new TournamentSystem();
-world.registerSystem(resourceSystem);
-world.registerSystem(recruitmentSystem);
-world.registerSystem(questSystem);
-world.registerSystem(equipmentSystem);
-world.registerSystem(tournamentSystem);
-// Create initial entities
-const gsEntity = createGameStateEntity(world);
-// Initial manors
-[ { id:1, name:'橡树庄园', goldRate:1, foodRate:1, lastCollected:Date.now() },
-  { id:2, name:'麦田庄园', goldRate:0, foodRate:2, lastCollected:Date.now() },
-  { id:3, name:'矿山庄园', goldRate:2, foodRate:0, lastCollected:Date.now() } ]
-  .forEach(data => createManorEntity(world, data));
-// Initial quests
-[ { id:1, name:'清剿野猪', description:'森林里有野猪为患，威胁着农民的安全。', rewardGold:50, rewardFood:20, time:10000 },
-  { id:2, name:'护送商队', description:'护送一位贵族商队前往邻近城市，需要一位强壮的骑士。', rewardGold:100, rewardFood:50, time:20000 } ]
-  .forEach(data => createQuestEntity(world, data));
-const tournamentEntity = createTournamentEntity(world);
+// Simple tick manager: default 5 ticks per second
+class TickManager {
+  constructor({ tps = 5 } = {}) {
+    this.tps = tps;
+    this.intervalMs = Math.max(1, Math.floor(1000 / tps));
+    this._timer = null;
+    this._last = null;
+    this._running = false;
+  }
+
+  start(loopCallback) {
+    if (this._running) return;
+    this._running = true;
+    this._last = performance.now();
+    this._loopCallback = loopCallback;
+    this._timer = setInterval(() => {
+      const now = performance.now();
+      const delta = now - this._last;
+      this._last = now;
+      this._loopCallback(delta);
+    }, this.intervalMs);
+  }
+
+  stop() {
+    if (this._timer) clearInterval(this._timer);
+    this._timer = null;
+    this._running = false;
+    this._last = null;
+  }
+
+  setTPS(tps) {
+    this.tps = tps;
+    const wasRunning = this._running;
+    const callback = this._loopCallback;
+    if (wasRunning) this.stop();
+    this.intervalMs = Math.max(1, Math.floor(1000 / tps));
+    if (wasRunning) this.start(callback);
+  }
+}
+
+// ECS world and systems are provided by instance.js (single source of truth)
 // Initialize application
 window.addEventListener('DOMContentLoaded', () => {
   initialize();
@@ -50,6 +64,12 @@ window.addEventListener('DOMContentLoaded', () => {
   recruitmentSystem.recruit();
 
   // Test: Start and simulate tournament rounds removed to enable UI-triggered start
+});
+
+// Start ECS update loop at 5 TPS and emit lightweight UI updates
+const tickManager = new TickManager({ tps: 5 });
+tickManager.start((delta) => {
+  world.runSystems(delta);
 });
 
 function initWindow(windowEl) {

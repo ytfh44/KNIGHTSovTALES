@@ -1,13 +1,16 @@
 import eventBus from './eventBus.js';
 import { gameState, collectManorResources, recruitKnight, sendKnightOnQuest, generateEquipment, addEquipmentToInventory, equipKnight, unequipKnight, startTournament, calculateKnightPower, simulateTournamentRound, endTournament } from './gameLogic.js';
+import { world } from './ecs/instance.js';
+import { KnightComponent } from './ecs/Components.js';
 
 // Add helper to find player knights or tournament NPC by ID
 function findKnightById(id) {
-  let k = gameState.knights.find(k => k.id === id);
-  if (!k && gameState.tournament && gameState.tournament.npcEntities) {
-    k = gameState.tournament.npcEntities.find(n => n.id === id);
-  }
-  return k;
+  // id here is most often an entityId in tournament context
+  const comp = world.getComponent(id, KnightComponent);
+  if (comp) return comp;
+  // Fallback: try matching by component's optional id field among player knights
+  const k = gameState.knights.find(k => k.id === id);
+  return k || null;
 }
 
 // 显示/隐藏消息弹窗
@@ -88,7 +91,6 @@ function renderManorsPage() {
       <h4>${manor.name}</h4>
       <p style="font-size:10px;">产出：<br>黄金: ${manor.goldRate}/s, 食物: ${manor.foodRate}/s</p>
     `;
-    card.addEventListener('click', () => collectManorResources(manor.id));
     container.appendChild(card);
   });
 }
@@ -312,6 +314,11 @@ eventBus.on('stateChanged', () => {
   renderEquipmentInventory();
   renderTournamentPage();
 });
+// Lightweight resource updates from tick system
+eventBus.on('resourcesUpdated', ({ gold, food }) => {
+  document.getElementById('resource-gold').textContent = gold;
+  document.getElementById('resource-food').textContent = food;
+});
 eventBus.on('resourcesCollected', ({ manorId, goldEarned, foodEarned }) => {
   const name = gameState.manors.find(m => m.id === manorId).name;
   showMessageBox('资源已收取', `从${name}收获了 ${goldEarned} 黄金和 ${foodEarned} 食物！`);
@@ -375,12 +382,19 @@ eventBus.on('tournamentStarted', ({ participants }) => {
 eventBus.on('tournamentRoundComplete', ({ round, matches, winners }) => {
   let message = `第 ${round} 轮比赛结束！<br>`;
   matches.forEach(match => {
-    const k1 = findKnightById(match.knight1).name;
-    const k2 = findKnightById(match.knight2).name;
-    const wName = findKnightById(match.winner).name;
-    message += `${k1} VS ${k2}，胜者：${wName}<br>`;
+    const k1 = findKnightById(match.knight1);
+    const k2 = findKnightById(match.knight2);
+    const winner = findKnightById(match.winner);
+    const k1Name = k1 ? k1.name : `#${match.knight1}`;
+    const k2Name = k2 ? k2.name : `#${match.knight2}`;
+    const wName = winner ? winner.name : `#${match.winner}`;
+    message += `${k1Name} VS ${k2Name}，胜者：${wName}<br>`;
   });
-  message += `本轮晋级者：${winners.map(id => findKnightById(id).name).join(', ')}`;
+  const winnersNames = winners.map(id => {
+    const k = findKnightById(id);
+    return k ? k.name : `#${id}`;
+  }).join(', ');
+  message += `本轮晋级者：${winnersNames}`;
   showMessageBox('比武大会', message);
   renderTournamentPage();
 });

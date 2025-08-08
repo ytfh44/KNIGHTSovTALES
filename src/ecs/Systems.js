@@ -20,8 +20,56 @@ function randomNormal(mean = 0, stdDev = 1) {
 }
 
 class ResourceSystem extends System {
+  constructor() {
+    super();
+    // Track fractional remainders so per-tick fractional income is not lost
+    this._remainders = new Map(); // entityId => { gold: number, food: number }
+  }
   update(delta) {
-    // No automatic resource collection; use collect(manorEntity) to manually collect resources.
+    // Automatic resource accumulation based on elapsed time (delta milliseconds)
+    const deltaSeconds = delta / 1000;
+    if (deltaSeconds <= 0) return;
+
+    const gsEntities = this.world.query(GameStateComponent);
+    if (!gsEntities.length) return;
+    const gsComp = this.world.getComponent(gsEntities[0], GameStateComponent);
+
+    const manorEntities = this.world.query(ManorComponent);
+    if (manorEntities.length === 0) return;
+
+    let changed = false;
+
+    const now = Date.now();
+    for (const manorEntity of manorEntities) {
+      const manorComp = this.world.getComponent(manorEntity, ManorComponent);
+      if (!manorComp) continue;
+
+      const rem = this._remainders.get(manorEntity) || { gold: 0, food: 0 };
+      const goldAcc = rem.gold + manorComp.goldRate * deltaSeconds;
+      const foodAcc = rem.food + manorComp.foodRate * deltaSeconds;
+      const goldInt = Math.floor(goldAcc);
+      const foodInt = Math.floor(foodAcc);
+      rem.gold = goldAcc - goldInt;
+      rem.food = foodAcc - foodInt;
+      this._remainders.set(manorEntity, rem);
+
+      if (goldInt > 0) {
+        gsComp.gold += goldInt;
+        changed = true;
+      }
+      if (foodInt > 0) {
+        gsComp.food += foodInt;
+        changed = true;
+      }
+
+      // Keep lastCollected in sync so any manual collection logic doesn't double-count
+      manorComp.lastCollected = now;
+    }
+
+    if (changed) {
+      // Lightweight event for resource UI updates
+      eventBus.emit('resourcesUpdated', { gold: gsComp.gold, food: gsComp.food });
+    }
   }
   
   collect(manorEntity) {
@@ -42,9 +90,9 @@ class ResourceSystem extends System {
       gsComp.gold += goldEarned;
       gsComp.food += foodEarned;
       manorComp.lastCollected = now;
-      // Emit events for UI update
+      // Emit events for UI update (manual collection only)
       eventBus.emit('resourcesCollected', { manorId: manorComp.id, goldEarned, foodEarned });
-      eventBus.emit('stateChanged', gsComp);
+      eventBus.emit('resourcesUpdated', { gold: gsComp.gold, food: gsComp.food });
     }
 
     return { goldEarned, foodEarned };
