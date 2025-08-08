@@ -34,13 +34,34 @@ function hideMessageBox() {
   box.style.display = 'none';
 }
 
-// 显示领地统计页面
+// 显示领地统计（弹窗）
 function showDomainStatsPage() {
-  const page = document.getElementById('domain-stats-page');
-  page.style.display = 'block';
-  page.style.zIndex = getHighestZIndex() + 1; // Bring to front
-  document.querySelectorAll('.window').forEach(w => w.classList.add('inactive'));
-  page.classList.remove('inactive');
+  const manors = gameState.manors;
+  const totalGold = manors.reduce((sum, m) => sum + (m.goldRate || 0), 0);
+  const totalFood = manors.reduce((sum, m) => sum + (m.foodRate || 0), 0);
+  const typeStats = manors.reduce((acc, manor) => {
+    const type = manor.type || 'basic';
+    if (!acc[type]) acc[type] = { count: 0, gold: 0, food: 0 };
+    acc[type].count += 1;
+    acc[type].gold += manor.goldRate || 0;
+    acc[type].food += manor.foodRate || 0;
+    return acc;
+  }, {});
+  const typeListHtml = Object.keys(typeStats).length > 0
+    ? Object.entries(typeStats)
+        .map(([t, s]) => `<li>${t}：${s.count} 座，黄金 ${s.gold.toFixed(1)}/s，食物 ${s.food.toFixed(1)}/s</li>`)
+        .join('')
+    : '<li>暂无庄园</li>';
+  const contentHtml = `
+    <div style="font-size:12px; line-height:1.6;">
+      <div>资源：黄金 ${gameState.gold}，食物 ${gameState.food}</div>
+      <div>庄园：${manors.length} 座 | 总黄金 ${totalGold.toFixed(1)}/s | 总食物 ${totalFood.toFixed(1)}/s</div>
+      <div>按类型：</div>
+      <ul style="padding-left:18px; margin:6px 0 0;">${typeListHtml}</ul>
+      <div style="margin-top:6px;">骑士：${gameState.knights.length} 名</div>
+    </div>
+  `;
+  showMessageBox('领地统计', contentHtml);
 }
 
 // 通用确认框，支持自定义确定/取消回调
@@ -384,9 +405,6 @@ function initialize() {
       switchPage(this.dataset.page);
     });
   });
-
-  // 消息框关闭
-  document.querySelector('#message-box-footer button').addEventListener('click', hideMessageBox);
 
   // 按钮按压效果
   document.querySelectorAll('.win95-button, .manor-card, .quest-card').forEach(el => {
